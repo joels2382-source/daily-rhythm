@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Rhythm">
+<meta name="theme-color" content="#e9e4de" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#19161e" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Daily rhythm</title>
+<style>
+/* VOICE: tender, calm, low-stimulation; plain words, no pressure.
+   IDEA: a string of beads — each part of the day leads to the next, no clock times.
+   PICTURE: the day's bead chain itself, tappable, recoloured by the kind of day.
+   COLOUR and TYPE: muted dusk stone, one hue per day type (sage, ochre, lavender); the phone's own system font.
+   LAYOUT: one narrow phone column, tabs Today / Move / Library / Week, plus an Edit view. */
+:root{color-scheme:light dark;
+--bg:light-dark(#e9e4de,#19161e);--card:light-dark(#f5f2ee,#231f29);--ink:light-dark(#2a2430,#e8e2ea);
+--soft:light-dark(#675e6d,#a79eae);--line:light-dark(#d3cbc3,#383140);--warn:light-dark(#a3412f,#e48a76);
+--steady:light-dark(#4f7d60,#86b496);--low:light-dark(#9a7020,#d6ab57);--rest:light-dark(#6b5ca0,#a99cdb);--c:var(--steady)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+body[data-day=low]{--c:var(--low)}body[data-day=rest]{--c:var(--rest)}
+.wrap{max-width:760px;margin:0 auto;padding:env(safe-area-inset-top) max(4vw,16px,env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(4vw,16px,env(safe-area-inset-left))}
+h1,h2,h3{font-weight:650;line-height:1.12;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(28px,7vw,36px)}h2{font-size:24px;margin:24px 0 8px}h3{font-size:18px}
+p{margin:4px 0}.soft{color:var(--soft)}.small{font-size:14px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-top:20px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:4px;padding:10px 0;border-bottom:1px solid var(--line);margin-top:10px}
+nav a{flex:1;text-align:center;padding:10px 2px;border-radius:10px;color:var(--soft);text-decoration:none;font-weight:600;min-height:44px}
+nav a[aria-current=page]{background:var(--card);color:var(--ink);box-shadow:inset 0 -3px 0 var(--c)}
+section{display:none}section.show{display:block}
+.picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 6px}
+.picker button,.seg button{font-family:inherit;font-weight:600;font-size:16px;min-height:50px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+[data-pick=steady],[data-edday=steady]{--k:var(--steady)}[data-pick=low],[data-edday=low]{--k:var(--low)}[data-pick=rest],[data-edday=rest]{--k:var(--rest)}
+.picker button[aria-pressed=true]{border-color:var(--k);background:var(--k);color:var(--card)}
+button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.chain{list-style:none;margin:18px 0 0;padding:0;position:relative}
+.chain::before{content:"";position:absolute;left:21px;top:20px;bottom:20px;width:3px;border-radius:3px;background:linear-gradient(var(--c),color-mix(in srgb,var(--c) 25%,transparent))}
+.chain li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:10px 0;position:relative}
+.bead{width:44px;height:44px;border-radius:50%;border:3px solid var(--c);background:var(--card);cursor:pointer;position:relative;padding:0}
+.on .bead{background:var(--c)}
+.on .bead::after{content:"";position:absolute;left:13px;top:7px;width:9px;height:17px;border:solid var(--card);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.on h3,.on .txt{opacity:.55}
+.cue{font-size:13px;color:var(--soft);font-weight:600}
+.tag{display:inline-block;font-size:13px;font-weight:600;background:color-mix(in srgb,var(--c) 18%,var(--card));border-radius:8px;padding:2px 8px;margin-left:6px;vertical-align:2px}
+.card{background:var(--card);border-radius:16px;padding:16px 18px;margin:14px 0;border:1px solid var(--line)}
+.bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--c);transition:width .4s}
+textarea,input[type=text],input[type=number]{width:100%;font-family:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:72px;resize:vertical}
+label{font-weight:600;display:block;margin:12px 0 4px}
+.btn{font-family:inherit;font-weight:600;font-size:16px;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--c);background:var(--c);color:var(--card);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}.btn.warn{border-color:var(--warn);background:transparent;color:var(--warn)}
+.btn.sm{min-height:44px;min-width:44px;padding:0 10px;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.ladder{list-style:none;padding:0;margin:12px 0}
+.ladder button{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;cursor:pointer;font:inherit}
+.ladder b{font-size:26px;color:var(--soft);text-align:center;align-self:center}
+.ladder button[aria-pressed=true]{border-color:var(--steady);box-shadow:inset 6px 0 0 var(--steady)}
+.ladder button[aria-pressed=true] b{color:var(--steady)}
+ul.rules{padding-left:20px;margin:6px 0}ul.rules li{margin:6px 0}
+.clock{font-size:clamp(44px,12vw,64px);font-weight:650;line-height:1;font-variant-numeric:tabular-nums;margin:6px 0}
+.log{list-style:none;padding:0;margin:8px 0}
+.log li{display:grid;grid-template-columns:5.5em 6.5em minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:baseline}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.empty{color:var(--soft);padding:10px 0}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.seg button{min-height:44px;padding:0 14px;font-size:15px}
+.seg button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--card)}
+.item{border:1px solid var(--line);border-radius:14px;padding:4px 14px 12px;margin:10px 0;background:var(--bg)}
+.item label{font-size:14px;margin-top:10px}
+.chk{display:flex;align-items:center;gap:10px;font-weight:600;margin-top:10px;font-size:15px}.chk input{width:22px;height:22px}
+.install{border-color:var(--c)}
+@media(max-width:600px){.log li{grid-template-columns:5em minmax(0,1fr)}.log li .n{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body data-day="steady">
+<div class="wrap">
+<header>
+<div><h1 id="title"></h1><p class="soft" id="sub"></p></div>
+<a class="btn ghost sm" id="editBtn" href="#edit" style="display:inline-flex;align-items:center;text-decoration:none;flex:none">Edit</a>
+</header>
+<div class="card install" id="install" hidden>
+<p><b>Put this on the home screen:</b> in Safari, tap the Share button, then "Add to Home Screen". It will open full-screen and work offline.</p>
+<div class="row"><button class="btn ghost sm" id="installX">Got it</button></div>
+</div>
+<nav aria-label="Sections">
+<a href="#today">Today</a><a href="#move">Move</a><a href="#library">Library</a><a href="#week">Week</a>
+</nav>
+
+<section id="s-today">
+<div class="picker" id="picker" role="group" aria-label="What kind of day is it?"></div>
+<p id="dayHint" class="soft small"></p>
+<div class="bar" aria-hidden="true"><i id="prog" style="width:0"></i></div>
+<ol class="chain" id="chain"></ol>
+<div class="card">
+<h3>Close the day</h3>
+<p class="soft small">Saves today to your week, then starts a fresh chain. Use it whenever your day actually ends, even at 4am.</p>
+<label for="note">One line about today</label>
+<input type="text" id="note" placeholder="Felt heavy after lunch, slept okay">
+<div class="row"><button class="btn" id="closeDay">Save and start a new day</button><span id="closed" class="soft small" role="status"></span></div>
+</div>
+</section>
+
+<section id="s-move">
+<h2>The movement ladder</h2>
+<p>Tap the rung you're on. The movement bead on Today uses it.</p>
+<ol class="ladder" id="ladder"></ol>
+<div class="card"><h3>Ladder rules</h3><ul class="rules" id="rules"></ul></div>
+<div class="card">
+<h3>Stop and lie down if</h3><p id="stop"></p>
+<h3 style="margin-top:14px">Before starting</h3><p id="before"></p>
+</div>
+</section>
+
+<section id="s-library">
+<h2>The library window</h2>
+<p>Research is welcome. It just has a door that opens and closes.</p>
+<div class="card">
+<label for="q">1. Today's one question</label>
+<textarea id="q" placeholder="Does compression wear help with standing time?"></textarea>
+<p class="soft small" id="qHint"></p>
+<label>2. Set the window</label>
+<div class="clock" id="clock" aria-live="polite">45:00</div>
+<div class="row"><button class="btn" id="tA">45 min</button><button class="btn" id="tB">20 min</button><button class="btn ghost" id="stopT">Stop</button></div>
+<p id="timeUp" class="small" role="status"></p>
+<label for="park">3. Parking lot</label>
+<textarea id="park" placeholder="Interesting, but not today's question: ..."></textarea>
+<p class="soft small" id="parkHint"></p>
+<label for="sowhat">4. So what?</label>
+<textarea id="sowhat" placeholder="One thing I learned, and whether it changes this week"></textarea>
+<p class="soft small" id="soHint"></p>
+</div>
+</section>
+
+<section id="s-week">
+<h2>This week</h2>
+<ol class="log" id="log"></ol>
+<div class="card">
+<h3>Daily check-in text</h3>
+<p class="soft small" id="dailyIntro"></p>
+<p id="tmpl" style="font-weight:600;margin-top:8px"></p>
+<div class="row"><button class="btn ghost" id="copy">Copy text</button><span id="copied" class="soft small" role="status"></span></div>
+</div>
+<div class="card"><h3>Weekly check-in</h3><ul class="rules" id="checkin"></ul></div>
+<div class="card"><h3>Phone reminders tied to waking</h3><ul class="rules" id="remind"></ul></div>
+<p class="soft small">The log and notes are saved only on this device.</p>
+</section>
+
+<section id="s-edit">
+<h2>Edit</h2>
+<p class="soft small">Changes save as you type and show up right away. Tap "Done" at the top right to go back.</p>
+<div class="seg" id="edTabs" role="group" aria-label="What to edit"></div>
+<div id="ed"></div>
+<p id="undoRow" class="row" hidden><span class="small" id="undoMsg"></span><button class="btn ghost sm" id="undo">Undo</button></p>
+<div class="card">
+<h3>Move your edits to another phone</h3>
+<p class="soft small">Copy the settings code here, send it (text or email), then on the other phone open Edit, paste it below and tap Apply. It copies the text and lists only, not the log.</p>
+<div class="row"><button class="btn ghost" id="exp">Copy settings code</button><span id="expMsg" class="soft small" role="status"></span></div>
+<label for="imp">Paste a settings code</label>
+<textarea id="imp"></textarea>
+<div class="row"><button class="btn" id="impGo">Apply code</button><span id="impMsg" class="small" role="status"></span></div>
+</div>
+<div class="card">
+<h3>Start over</h3>
+<p class="soft small">Puts all text and lists back to the original. The log is kept.</p>
+<div class="row"><button class="btn warn" id="reset">Reset to original</button><span id="resetMsg" class="small" role="status"></span></div>
+</div>
+</section>
+</div>
+
+<script>
+{
+const DEFAULT={
+title:"Daily rhythm",
+sub:"No clock times. Each part of the day leads into the next, starting whenever you wake.",
+days:{
+steady:{label:"Steady",hint:"Energy feels usable. Walk the whole chain, and stop each bead before it costs much.",beads:[
+{id:"s1",n:"Land",c:"Right after waking",t:"Water with salt or electrolytes, then five slow minutes still lying down. Compression on before standing."},
+{id:"s2",n:"Fuel",c:"Once upright",t:"First meal and meds. Sit to eat."},
+{id:"s3",n:"Tend",c:"After eating",t:"Teeth, face, dress. Sit for anything you can: a shower chair, a stool at the sink."},
+{id:"s4",n:"Move",c:"While fresh, before screens",t:"Today's rung from the ladder. Do just that, then stop, even if it felt easy.",move:true},
+{id:"s5",n:"Rest",c:"Right after moving",t:"20 to 30 minutes lying down, dim and quiet. Rest before you need it."},
+{id:"s6",n:"Connect",c:"After resting",t:"One small connection: a call, a text thread, sitting with someone."},
+{id:"s7",n:"Library",c:"When ready for a screen",t:"A 45-minute research window. One question, then close the tabs."},
+{id:"s8",n:"Fuel again",c:"When the timer ends",t:"Second meal or a real snack, plus more fluids."},
+{id:"s9",n:"Open time",c:"Rest of the day",t:"Anything gentle. Lie down between things. Keep screens dim."},
+{id:"s10",n:"Close the day",c:"Before sleep",t:"Save the day below. Set out water and compression for tomorrow."}]},
+low:{label:"Low",hint:"Running on less today. Every bead gets its smallest version, plus extra rest.",lowerRung:true,beads:[
+{id:"l1",n:"Land",c:"Right after waking",t:"Water with salt, five still minutes, compression on before standing."},
+{id:"l2",n:"Fuel",c:"Once upright",t:"Easy food, something already made. Meds."},
+{id:"l3",n:"Tend",c:"After eating",t:"Minimum version: teeth and face. The rest can wait."},
+{id:"l4",n:"Move, gently",c:"If it feels like a gift, not a cost",t:"Drop one rung, or two minutes of ankle pumps lying down. Skipping is allowed.",move:true},
+{id:"l5",n:"Long rest",c:"Next",t:"Lie down with low input: eye mask, earplugs, dim room."},
+{id:"l6",n:"Connect, lightly",c:"After resting",t:"Someone sits nearby, or send a voice message. No big conversations."},
+{id:"l7",n:"Short library",c:"Only if you want it",t:"20 minutes, one question. Or listen instead of read."},
+{id:"l8",n:"Rest again",c:"Before you need it",t:"Another lying-down break before the evening."},
+{id:"l9",n:"Close the day",c:"Before sleep",t:"Save the day below. Low days are useful data."}]},
+rest:{label:"Rest",hint:"Rest is the treatment today, not a lost day. No movement and no research.",beads:[
+{id:"r1",n:"Land",c:"Right after waking",t:"Water with salt. Stay lying as long as you need."},
+{id:"r2",n:"Fuel",c:"When you can",t:"Easy food and fluids within reach. Ask for help with prep."},
+{id:"r3",n:"Deep rest",c:"Most of the day",t:"Dark, quiet, lying down. Soft music or an audiobook only if it doesn't add noise."},
+{id:"r4",n:"One line out",c:"Any time",t:"Text your coach: \"Rest day, I'm okay\" (or that you're not)."},
+{id:"r5",n:"Tend, if kind",c:"Optional",t:"Only what feels good. Skipping is fine."},
+{id:"r6",n:"Close the day",c:"Before sleep",t:"Save it below. Rest days count."}]}},
+rungs:[
+{n:"Lying basics",m:"2–3 min",t:"Ankle pumps, gentle knee bends, slow breaths"},
+{n:"Lying strength",m:"5 min",t:"Glute bridges, straight-leg lifts, side-lying clams"},
+{n:"Seated",m:"5 min",t:"Seated marching and arm raises, or an easy recumbent bike or rower"},
+{n:"Supported standing",m:"1–2 min",t:"Stand at the counter, a few calf raises, then sit"},
+{n:"Short slow walk",m:"3–5 min",t:"Indoors or on the flat, slow pace, compression on"},
+{n:"Longer slow walk",m:"5–10 min",t:"Flat route, slow pace, a place to sit halfway"}],
+rules:[
+{t:"Start one rung lower than you think you can do."},
+{t:"Stay on a rung for at least a week. Step up only if there was no crash or delayed heaviness in that time."},
+{t:"Crashes can arrive 1 to 3 days later. Judge a rung by how the next three days feel, not by the moment."},
+{t:"If a flare follows, drop a rung for a week. That's information, not failure."},
+{t:"Stop while it still feels easy. Never push through to finish."},
+{t:"A big research, social or noisy day counts as exertion too. On those days, hold or drop a rung."}],
+stop:"Your heart is racing or pounding, you feel dizzy or lightheaded, the heavy feeling arrives, or you feel \"wired but tired\".",
+before:"Show this ladder to your doctor or an ME/CFS-aware physio, and ask them for a heart-rate ceiling if you wear a watch. The rungs are examples to adjust together, not a prescription. Recumbent movement comes first because lying down eases the strain POTS puts on the body.",
+lib:{a:45,b:20,
+qHint:"Write it before opening anything. If you can't name a question, it's a rest-with-a-screen day, and that's fine too.",
+parkHint:"Rabbit trails go here as one line each, without opening them. They wait for a future question.",
+soHint:"Personal stories are dessert: save them for the last 10 minutes. If the answer changes the plan, bring it to the weekly check-in."},
+dailyIntro:"Send to your coach once a day, whenever. Ten seconds, no explaining needed.",
+checkin:[
+{t:"About 20 minutes, same day each week, after you're up and have eaten. The coach asks questions and stays curious."},
+{t:"Look at the week above. How many steady, low and rest days?"},
+{t:"Any crashes or delayed heaviness? Decide: step up, hold or drop a rung."},
+{t:"Pick this week's one connection: who, and how small."},
+{t:"Pick this week's one research question, and read last week's parking lot."},
+{t:"What got in the way? Change one thing only."}],
+remind:[
+{t:"Wake cue: an iPhone Shortcuts automation \"When Sleep Focus turns off\" (or \"When alarm is stopped\") that shows \"Land: water, salt, five still minutes\"."},
+{t:"Chain cue: when you finish a bead, glance here for the next one. Keep this app on the home screen."},
+{t:"One evening cue: a single \"Close the day\" reminder late in the evening, snoozable."},
+{t:"Three cues at most. More becomes noise."}]};
+const KEYS=["steady","low","rest"];
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const get=(k,d)=>{try{const v=localStorage.getItem("rhythm."+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem("rhythm."+k,JSON.stringify(v))}catch(e){}};
+const uid=()=>"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function fix(c){const d=clone(DEFAULT);if(!c||typeof c!=="object")return d;
+  for(const k in d){if(c[k]==null)c[k]=d[k]}
+  for(const k of KEYS){if(!c.days[k])c.days[k]=d.days[k];if(!Array.isArray(c.days[k].beads))c.days[k].beads=[];c.days[k].beads.forEach(b=>{if(!b.id)b.id=uid()})}
+  for(const k in d.lib){if(c.lib[k]==null)c.lib[k]=d.lib[k]}
+  ["rungs","rules","checkin","remind"].forEach(k=>{if(!Array.isArray(c[k]))c[k]=d[k]});return c}
+let C=fix(get("config",null));
+const S={day:get("day","steady"),done:get("done",[]),rung:get("rung",0),logs:get("logs",[])};
+if(!KEYS.includes(S.day))S.day="steady";
+const saveC=()=>put("config",C);
+function rungFor(){const r=C.days[S.day].lowerRung?S.rung-1:S.rung;return Math.max(0,Math.min(r,C.rungs.length-1))}
+function moved(){return C.days[S.day].beads.some(b=>b.move&&S.done.includes(b.id))}
+function renderText(){
+  $("#title").textContent=C.title;$("#sub").textContent=C.sub;document.title=C.title||"Daily rhythm";
+  $("#rules").innerHTML=C.rules.map(r=>`<li>${esc(r.t)}</li>`).join("");
+  $("#stop").textContent=C.stop;$("#before").textContent=C.before;
+  $("#qHint").textContent=C.lib.qHint;$("#parkHint").textContent=C.lib.parkHint;$("#soHint").textContent=C.lib.soHint;
+  $("#tA").textContent=(+C.lib.a||45)+" min";$("#tB").textContent=(+C.lib.b||20)+" min";if(!iv)$("#clock").textContent=fmt((+C.lib.a||45)*60000);
+  $("#dailyIntro").textContent=C.dailyIntro;
+  $("#checkin").innerHTML=C.checkin.map(r=>`<li>${esc(r.t)}</li>`).join("");
+  $("#remind").innerHTML=C.remind.map(r=>`<li>${esc(r.t)}</li>`).join("");
+}
+function renderToday(){
+  document.body.dataset.day=S.day;
+  $("#picker").innerHTML=KEYS.map(k=>`<button data-pick="${k}" aria-pressed="${k===S.day}">${esc(C.days[k].label)}</button>`).join("");
+  const d=C.days[S.day];$("#dayHint").textContent=d.hint;
+  const r=C.rungs.length?rungFor():-1;
+  $("#chain").innerHTML=d.beads.length?d.beads.map(b=>{const on=S.done.includes(b.id);
+    const tag=b.move&&r>=0?`<span class="tag">Rung ${r}: ${esc(C.rungs[r].n)}</span>`:"";
+    return `<li class="${on?"on":""}"><button class="bead" data-k="${esc(b.id)}" aria-pressed="${on}" aria-label="${esc(b.n)} done"></button><div><p class="cue">${esc(b.c)}</p><h3>${esc(b.n)}${tag}</h3><p class="txt">${esc(b.t)}</p></div></li>`}).join(""):`<li class="empty">No beads for this day yet. Add some in Edit.</li>`;
+  const n=d.beads.filter(b=>S.done.includes(b.id)).length;
+  $("#prog").style.width=(d.beads.length?n/d.beads.length*100:0)+"%";
+  renderTmpl();
+}
+function renderLadder(){
+  if(S.rung>C.rungs.length-1)S.rung=Math.max(0,C.rungs.length-1);
+  $("#ladder").innerHTML=C.rungs.length?C.rungs.map((r,i)=>`<li><button data-r="${i}" aria-pressed="${i===S.rung}"><b>${i}</b><span><h3>${esc(r.n)} <span class="soft small">· ${esc(r.m)}</span></h3><span class="small">${esc(r.t)}</span></span></button></li>`).join(""):`<li class="empty">No rungs yet. Add some in Edit.</li>`;
+}
+function dayName(t){return new Date(t-6*3600e3).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})}
+function renderLog(){
+  const L=S.logs.slice(-7).reverse();
+  $("#log").innerHTML=L.length?L.map(l=>`<li><span class="small">${esc(dayName(l.t))}</span><span><i class="dot" style="background:var(--${KEYS.includes(l.day)?l.day:"steady"})"></i>${esc(l.label||(C.days[l.day]||{}).label||"")}</span><span class="n small">${l.moved?"Moved, rung "+esc(l.rung):"No movement"} · ${esc(l.done)}/${esc(l.total)} beads${l.note?" · "+esc(l.note):""}</span></li>`).join(""):`<li class="empty">Nothing saved yet. Use "Close the day" on Today and your days will appear here.</li>`;
+}
+function renderTmpl(){const q=($("#q").value||"").trim();
+  $("#tmpl").textContent=`${C.days[S.day].label} day · Moved: ${moved()?"yes, rung "+rungFor():"not yet"} · Question: ${q||"none today"}`}
+function renderAll(){renderText();renderLadder();renderToday();renderLog()}
+
+/* ---------- editor ---------- */
+let edTab=get("edTab","days"),edDay="steady",lastDel=null;
+const TABS_ED=[["general","Title"],["days","Day chains"],["ladder","Ladder"],["library","Library"],["week","Week"]];
+const BLANK={bead:()=>({id:uid(),n:"New bead",c:"",t:""}),rung:()=>({n:"New rung",m:"",t:""}),line:()=>({t:""})};
+const getP=p=>p.split(".").reduce((o,k)=>o==null?o:o[k],C);
+function setP(p,v){const ks=p.split(".");const last=ks.pop();const o=ks.reduce((a,k)=>a[k],C);o[last]=v}
+const fText=(p,l,v)=>`<label>${esc(l)}<input type="text" data-p="${p}" value="${esc(v)}"></label>`;
+const fArea=(p,l,v)=>`<label>${esc(l)}<textarea data-p="${p}">${esc(v)}</textarea></label>`;
+const fNum=(p,l,v)=>`<label>${esc(l)}<input type="number" min="1" max="180" inputmode="numeric" data-p="${p}" data-num="1" value="${esc(v)}"></label>`;
+const fChk=(p,l,v)=>`<label class="chk"><input type="checkbox" data-p="${p}" ${v?"checked":""}>${esc(l)}</label>`;
+function listEd(path,fields,blank,addLabel,itemName){
+  const arr=getP(path);
+  return arr.map((it,i)=>`<div class="item">${fields.map(f=>f[0](`${path}.${i}.${f[1]}`,f[2],it[f[1]])).join("")}
+  <div class="row"><button class="btn ghost sm" data-act="up" data-path="${path}" data-i="${i}" aria-label="Move up" ${i===0?"disabled":""}>↑</button><button class="btn ghost sm" data-act="down" data-path="${path}" data-i="${i}" aria-label="Move down" ${i===arr.length-1?"disabled":""}>↓</button><button class="btn warn sm" data-act="del" data-path="${path}" data-i="${i}" data-name="${esc(itemName)}">Remove</button></div></div>`).join("")
+  +`<div class="row"><button class="btn" data-act="add" data-path="${path}" data-blank="${blank}">${esc(addLabel)}</button></div>`;
+}
+function renderEditor(){
+  $("#edTabs").innerHTML=TABS_ED.map(([k,l])=>`<button data-edtab="${k}" aria-pressed="${k===edTab}">${l}</button>`).join("");
+  let h="";
+  if(edTab==="general")h=`<div class="card">${fText("title","App title",C.title)}${fArea("sub","Line under the title",C.sub)}</div>`;
+  if(edTab==="days"){const d=C.days[edDay];
+    h=`<div class="seg" role="group" aria-label="Which day type">${KEYS.map(k=>`<button data-edday="${k}" aria-pressed="${k===edDay}">${esc(C.days[k].label)}</button>`).join("")}</div>
+    <div class="card">${fText(`days.${edDay}.label`,"Button name",d.label)}${fArea(`days.${edDay}.hint`,"Line under the buttons",d.hint)}${fChk(`days.${edDay}.lowerRung`,"On this day, the movement bead uses one rung lower",d.lowerRung)}</div>
+    <h3>Beads, in order</h3>${listEd(`days.${edDay}.beads`,[[fText,"n","Name"],[fText,"c","When (the small line above the name)"],[fArea,"t","What to do"],[fChk,"move","This is the movement bead (shows the ladder rung)"]],"bead","Add a bead","bead")}`;}
+  if(edTab==="ladder")h=`<h3>Rungs, lowest first</h3>${listEd("rungs",[[fText,"n","Name"],[fText,"m","How long"],[fArea,"t","What to do"]],"rung","Add a rung","rung")}
+    <h3 style="margin-top:20px">Ladder rules</h3>${listEd("rules",[[fArea,"t","Rule"]],"line","Add a rule","rule")}
+    <div class="card">${fArea("stop","Stop and lie down if",C.stop)}${fArea("before","Before starting",C.before)}</div>`;
+  if(edTab==="library")h=`<div class="card">${fNum("lib.a","First timer button (minutes)",C.lib.a)}${fNum("lib.b","Second timer button (minutes)",C.lib.b)}${fArea("lib.qHint","Help under the question",C.lib.qHint)}${fArea("lib.parkHint","Help under the parking lot",C.lib.parkHint)}${fArea("lib.soHint","Help under So what?",C.lib.soHint)}</div>`;
+  if(edTab==="week")h=`<div class="card">${fArea("dailyIntro","Daily check-in text intro",C.dailyIntro)}</div>
+    <h3>Weekly check-in points</h3>${listEd("checkin",[[fArea,"t","Point"]],"line","Add a point","point")}
+    <h3 style="margin-top:20px">Reminder notes</h3>${listEd("remind",[[fArea,"t","Note"]],"line","Add a note","note")}`;
+  $("#ed").innerHTML=h;
+}
+$("#ed").addEventListener("input",e=>{const el=e.target;const p=el.dataset.p;if(!p)return;
+  let v=el.type==="checkbox"?el.checked:el.value;if(el.dataset.num)v=Math.max(1,Math.min(180,parseInt(v,10)||1));
+  setP(p,v);saveC();renderAll();if(el.type==="checkbox")renderEditor();else if(p.endsWith(".label"))$$("[data-edday]").forEach(b=>{b.textContent=C.days[b.dataset.edday].label})});
+$("#s-edit").addEventListener("click",e=>{
+  const t=e.target.closest("[data-edtab]");if(t){edTab=t.dataset.edtab;put("edTab",edTab);renderEditor();return}
+  const dd=e.target.closest("[data-edday]");if(dd){edDay=dd.dataset.edday;renderEditor();return}
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const arr=getP(b.dataset.path),i=+b.dataset.i,a=b.dataset.act;
+  if(a==="add"){arr.push(BLANK[b.dataset.blank]())}
+  if(a==="up"&&i>0){[arr[i-1],arr[i]]=[arr[i],arr[i-1]]}
+  if(a==="down"&&i<arr.length-1){[arr[i+1],arr[i]]=[arr[i],arr[i+1]]}
+  if(a==="del"){lastDel={path:b.dataset.path,i,item:arr.splice(i,1)[0]};$("#undoMsg").textContent=`Removed a ${b.dataset.name}.`;$("#undoRow").hidden=false}
+  saveC();renderEditor();renderAll();
+  if(a==="add"){const items=$$("#ed .item");const last=items[items.length-1];if(last){last.scrollIntoView({block:"center"});const f=last.querySelector("input,textarea");if(f)f.focus()}}});
+$("#undo").addEventListener("click",()=>{if(!lastDel)return;getP(lastDel.path).splice(lastDel.i,0,lastDel.item);lastDel=null;$("#undoRow").hidden=true;saveC();renderEditor();renderAll()});
+const enc=o=>"RHYTHM1:"+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+function dec(s){s=s.trim();if(!s.startsWith("RHYTHM1:"))throw 0;return JSON.parse(decodeURIComponent(escape(atob(s.slice(8).replace(/\s/g,"")))))}
+function copyText(t,msgEl,ok){try{navigator.clipboard.writeText(t).then(()=>{msgEl.textContent=ok},()=>{msgEl.textContent="Couldn't copy. Long-press to select instead."})}catch(e){msgEl.textContent="Couldn't copy. Long-press to select instead."}}
+$("#exp").addEventListener("click",()=>copyText(enc(C),$("#expMsg"),"Copied. Paste it into a text to the other phone."));
+$("#impGo").addEventListener("click",()=>{try{const c=fix(dec($("#imp").value));C=c;saveC();$("#imp").value="";$("#impMsg").textContent="Applied.";renderEditor();renderAll()}catch(e){$("#impMsg").textContent="That code didn't work. Copy the whole thing, starting with RHYTHM1."}});
+let resetArmed=false;
+$("#reset").addEventListener("click",()=>{if(!resetArmed){resetArmed=true;$("#reset").textContent="Tap again to reset";$("#resetMsg").textContent="This replaces all your edits.";setTimeout(()=>{resetArmed=false;$("#reset").textContent="Reset to original";$("#resetMsg").textContent=""},5000);return}
+  resetArmed=false;C=clone(DEFAULT);saveC();$("#reset").textContent="Reset to original";$("#resetMsg").textContent="Back to the original.";renderEditor();renderAll()});
+
+/* ---------- daily use ---------- */
+$("#picker").addEventListener("click",e=>{const b=e.target.closest("[data-pick]");if(!b)return;S.day=b.dataset.pick;put("day",S.day);renderToday()});
+$("#chain").addEventListener("click",e=>{const b=e.target.closest(".bead");if(!b)return;const k=b.dataset.k;
+  S.done=S.done.includes(k)?S.done.filter(x=>x!==k):S.done.concat(k);put("done",S.done);renderToday()});
+$("#ladder").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;S.rung=+b.dataset.r;put("rung",S.rung);renderLadder();renderToday()});
+$("#closeDay").addEventListener("click",()=>{const d=C.days[S.day];
+  S.logs.push({t:Date.now(),day:S.day,label:d.label,rung:rungFor(),moved:moved(),done:d.beads.filter(b=>S.done.includes(b.id)).length,total:d.beads.length,note:$("#note").value.trim().slice(0,140)});
+  S.logs=S.logs.slice(-90);put("logs",S.logs);S.done=[];put("done",S.done);$("#note").value="";
+  $("#closed").textContent="Saved. Fresh chain ready for when you wake.";renderToday();renderLog()});
+["q","park","sowhat"].forEach(id=>{const el=$("#"+id);el.value=get("f."+id,"");el.addEventListener("input",()=>{put("f."+id,el.value);if(id==="q")renderTmpl()})});
+let end=null,iv=null;
+function fmt(ms){const s=Math.max(0,Math.round(ms/1000));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+function tick(){const left=end-Date.now();$("#clock").textContent=fmt(left);
+  if(left<=0){clearInterval(iv);iv=null;end=null;$("#timeUp").textContent="Window closed. Write your so-what, then close the tabs.";}}
+function startT(min){end=Date.now()+min*60000;$("#timeUp").textContent="";clearInterval(iv);iv=setInterval(tick,1000);tick()}
+$("#tA").addEventListener("click",()=>startT(+C.lib.a||45));$("#tB").addEventListener("click",()=>startT(+C.lib.b||20));
+$("#stopT").addEventListener("click",()=>{clearInterval(iv);iv=null;end=null;$("#timeUp").textContent="";$("#clock").textContent=fmt((+C.lib.a||45)*60000)});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&iv)tick()});
+$("#copy").addEventListener("click",()=>copyText($("#tmpl").textContent,$("#copied"),"Copied."));
+
+/* ---------- routing, install ---------- */
+const TABS=["today","move","library","week","edit"];
+function route(){const h=location.hash.slice(1);const cur=TABS.includes(h)?h:"today";
+  TABS.forEach(t=>{$("#s-"+t).classList.toggle("show",t===cur);const a=document.querySelector(`nav a[href="#${t}"]`);if(a){if(t===cur)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")}});
+  const eb=$("#editBtn");if(cur==="edit"){eb.textContent="Done";eb.href="#today";renderEditor()}else{eb.textContent="Edit";eb.href="#edit"}
+  if(cur==="week")renderLog();window.scrollTo(0,0)}
+window.addEventListener("hashchange",route);
+const standalone=navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+if(!standalone&&!get("installSeen",false)&&/iPhone|iPad|iPod/.test(navigator.userAgent))$("#install").hidden=false;
+$("#installX").addEventListener("click",()=>{$("#install").hidden=true;put("installSeen",true)});
+if("serviceWorker" in navigator&&location.protocol==="https:"){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}}
+renderAll();route();
+}
+</script>
+</body>
+</html>
